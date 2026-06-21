@@ -43,7 +43,7 @@ dispatch (blocked today — both evals < 7 d, §5).
 | | **Engine — BIRD 2026-06-19 · Spider 2026-06-17 (both fresh, < 7d)** | | `apps/api/src/gate/eval-baseline.ts` |
 | 6 | BIRD raw EX | 0.520 | target 0.65; was 0.522 (06-12). Canonical re-run on current main (T20–T22): 260/500, `no_sql` 3 → 1. **Flat within variance** — McNemar b=38/c=37, p=0.50, no regression. Directive levers saturated; literal/value (§4 #2a) + date-encoding (§4 #2c) levers both falsified standalone offline (run 31) ⇒ reasoning levers (§4 #3/#1) next |
 | 7 | Spider raw EX | 0.1852 | target 0.75; was 0.1704 (06-12). Gemini key restored 06-17 → `no_sql` 36 → 9 (`SK-LLM-039`). Run 33: external-knowledge injection (`SK-QUAL-016`). **Self-consistency `SK-QUAL-017` (§4 #3): vote core (34) + execution half (37) + temperature-sampling half (run 40) + **runner `--self-consistency N` / `--sc-temperature T` main-loop wiring (run 41)** — `samples>=2` branch in `runOneQuestion` (separate from `withExecRetry`): `samplePlans`→`voteOverSamples` over `executeRows`→score-the-winner; folds into checkpoint/budget-stop/`attempts`, `.scN` checkpoint variant. The lever is now end-to-end bar the CI `workflow_dispatch` input. EX delta next dispatch** |
-| 8 | persona-bench | **v0: 12 q / 2 ICP schemas, 12/12 golds execute** | offline fixture shipped (`SK-QUAL-018`, run 43) — `saas_app` (P1) + `agent_memory` (P2); free-chain EX next dispatch (runner-wiring staged) |
+| 8 | persona-bench | **v0 + runner-wired: 12 q / 2 ICP schemas, dispatchable** | run 44 — `loadPersonaBench` materialises both schemas to SQLite; `--dataset persona-bench [--persona P1\|P2]` scores the free chain. Additive new-branch, BIRD/Spider byte-untouched; free-chain EX = next dispatch (a `workflow_dispatch` job is the last half). `@nlqdb/eval` 254 → 258 tests |
 | 9 | free-vs-frontier delta | null | agentic lane not yet run (`SK-QUAL-004`, target ≤ 25 pp) |
 | | **Ops — 7d, CF Workers analytics** | | wall-time, all routes (not `/ask`-only) |
 | 10 | nlqdb-api requests / errors | 2,268 / 0 (0.00%) | mcp 284 req, events-worker 91 req, both 0 err |
@@ -75,6 +75,30 @@ dispatch (blocked today — both evals < 7 d, §5).
 
 ## Deltas (recent runs)
 
+- 2026-06-21 (run 44) — **Engine: persona-bench runner-wired (`SK-QUAL-018`
+  follow-on) — metric #8 from "v0 fixture" → "dispatchable `EvalDataset`,
+  free-chain EX one dispatch away".** Worst number is engine (Spider 0.1852,
+  BIRD 0.520); both baselines < 7 d (§5: no back-to-back canonical dispatch) and
+  the §4 reasoning levers (#1 retrieval, #3 self-consistency) are dispatch-gated,
+  so the clean non-colliding engine-lane slice is SK-QUAL-018's explicitly-named
+  next half: the runner-wiring. New `loadPersonaBench` materialises each
+  in-memory ICP schema to a real `.sqlite` on first `resolveDbPath` (the runner
+  opens fixtures by path, readonly — same driver `introspectSchema`/`executeRows`
+  use), keeping `bun:sqlite` a dynamic import so the data-half module stays
+  type-context-importable; `"persona-bench"` added to the `EvalDataset` type +
+  `KNOWN_DATASETS` + a `loadDatasetByName` branch + a `--persona P1|P2` filter, so
+  `bun src/runner.ts --dataset persona-bench` scores the free chain's EX. **Δ:**
+  #8 — v0 fixture → **runner-wired/dispatchable**; `@nlqdb/eval` 254 → 258 tests
+  (3 new: every question resolves a materialised path, each gold runs readonly
+  against the file ≥1 row, persona filter). **Measured offline:** all 12 golds
+  execute against the *materialised* `.sqlite` (not just `:memory:`), and the
+  BIRD/Spider load paths are byte-unchanged (new branch only). **KPI:** engine
+  quality (the ICP-relevant number); **none degraded** — additive, offline, PR
+  CI never fires keys (`SK-QUAL-002`); BIRD 06-19 + Spider 06-17 baselines
+  untouched, EX next dispatch. typecheck + biome clean. Remaining half: a
+  `quality-eval-persona-bench.yml` `workflow_dispatch`. Artifact: "We wired our
+  own ICP benchmark into the eval runner — measure the queries users actually
+  type" queued.
 - 2026-06-21 (run 43) — **Engine: persona-bench v0 shipped (`SK-QUAL-018`) —
   metric #8 created from "not yet built" → 12 questions / 2 ICP schemas, 12/12
   golds execute.** Worst number is engine (Spider 0.1852, BIRD 0.520); both
